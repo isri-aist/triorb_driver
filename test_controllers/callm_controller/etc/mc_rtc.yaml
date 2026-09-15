@@ -15,7 +15,7 @@ Robots:
     module: UR5eFloatingBase
     robot_interface:
       driver: RobotDriverRTDE
-      ip: 150.18.227.205
+      ip: "local-host"
       autostart: true
     network_interface:
       protocol: zenoh
