@@ -16,7 +16,7 @@ include(GNUInstallDirs)
 include(CTest)
 
 # enable_testing()
-option(BUILD_CONTROLLER "Build testing controller for Triorb and Call-M" OFF)
+option(BUILD_CONTROLLER "Build testing controller for TriOrb and Call-M" OFF)
 
 # Dependencies
 find_package(unified_robot_interface REQUIRED)
