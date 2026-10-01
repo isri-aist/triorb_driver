@@ -19,7 +19,7 @@ include(CTest)
 option(BUILD_CONTROLLER "Build testing controller for Triorb and Call-M" OFF)
 
 # Dependencies
-find_package(mc_robot_interface REQUIRED)
+find_package(unified_robot_interface REQUIRED)
 find_package(fmt REQUIRED)
 find_package(Threads REQUIRED)
 

@@ -7,7 +7,7 @@ target_include_directories(
 )
 
 target_link_libraries(
-  RobotDriverTriOrb PUBLIC mc_robot_interface::robot_driver_api
+  RobotDriverTriOrb PUBLIC unified_robot_interface::robot_driver_api
 )
 
 target_link_libraries(RobotDriverTriOrb PRIVATE fmt::fmt Threads::Threads)
