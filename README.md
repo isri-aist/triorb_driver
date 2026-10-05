@@ -1,6 +1,6 @@
 # triorb_driver
 
-`triorb_driver` provides an `mc_robot_interface::RobotDriver` plugin for controlling a TriOrb omnidirectional mobile base through USB serial communication.
+`triorb_driver` provides an `robot_interface::RobotDriver` plugin for controlling a TriOrb omnidirectional mobile base through USB serial communication.
 
 ## Features
 
