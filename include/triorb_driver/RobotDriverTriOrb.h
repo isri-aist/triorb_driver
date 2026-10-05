@@ -12,7 +12,7 @@
 namespace triorb_driver
 {
 
-class RobotDriverTriOrb final : public mc_robot_interface::RobotDriver
+class RobotDriverTriOrb final : public robot_interface::RobotDriver
 {
 public:
   RobotDriverTriOrb(const std::string & device, uint16_t);
