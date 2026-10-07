@@ -2,7 +2,9 @@
 
 `triorb_driver` provides an `robot_interface::RobotDriver` plugin for controlling a TriOrb omnidirectional mobile base through USB serial communication.
 
-## Features
+It implements the `robot_interface::RobotDriver` interface so it can be loaded by `robot_interface` at runtime as a shared library — no mc_rtc dependency required.
+
+## Feature
 
 - Serial communication through `/dev/ttyACM0`
 - Planar pose feedback: `[x, y, theta]`
@@ -11,34 +13,33 @@
 - Odometry-origin reset during startup
 - Watchdog and zero-velocity shutdown
 
-# Installation
+## Dependency
 
-Install `mc_rtc_interface`
+- [unified_robot_interface](https://github.com/isri-aist/unified_robot_interface)
+
+## Installation
 
 ```sh
-git clone https://github.com/ThomasDuvinage/mc_rtc_interface.git
-cd mc_rtc_interface
-cmake -S . -B build
-cmake --build --parallel $(nproc)
-cmake --install build
-```
-
-Install `triorb_driver`
-```sh
+git clone https://github.com/isri-aist/triorb_driver.git
 cd triorb_driver
-cmake -S . -B build
-cmake --build --parallel $(nproc)
-cmake --install build
+mkdir build && cd build
+cmake .. \
+  -DCMAKE_PREFIX_PATH="/path/to/install;/opt/ros/${ROS_DISTRO}" \
+  -DCMAKE_INSTALL_PREFIX=/path/to/install
+cmake --build .
+cmake --install .
 ```
 
-# Usage
+The plugin is installed to `lib/robot_interface/libRobotDriverTriOrb.so`. More details about how the driver is looked up can be found [here](https://isri-aist.github.io/unified_robot_interface/docRobotInterface.html).
 
-Delare triorb and all specification in the yaml configuration file. You can use the provided [example](../robot_manager/etc/mc_rtc_triorb.yaml) for reference.
+## Usage
+
+Declare TriOrb and all specification in the mc_rtc yaml configuration file under `Robots`.
 
 ```yaml
 Robots:
   triorb:
-    module: triorb
+    module: TriOrb
     controller:
       mode: position
       time_step: 0.001
@@ -46,18 +47,14 @@ Robots:
       protocol: zenoh
     robot_interface:
       driver: RobotDriverTriOrb
-      ip: /dev/ttyACM0
+      ip: /dev/triorb # change to the appropriate port
       port: 0
 
       autostart: true
 ```
 
-Run
-```sh
-cd <mc_rtc_interface>
-MCFleetControl -f robot_manager/etc/mc_rtc_triorb.yaml
-```
+Another example can be found in [callm_controller](test_controller/callm_controller). This controller feature a UR5e robot, mounting on top of a TriOrb.
 
-Note
+## Note
 
 The driver uses the TriOrb MOVING_SPEED_RELATIVE command. In velocity mode, [vx, vy, wz] is sent directly to the robot. In position mode, the requested [x, y, theta] target is compared with measured odometry. The driver converts the pose error into body-relative velocity commands and sends them through the same velocity interface. The driver does not use TriOrb native position commands.
