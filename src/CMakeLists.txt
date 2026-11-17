@@ -1,4 +1,5 @@
-add_library(RobotDriverTriOrb SHARED Plugin.cpp RobotDriverTriOrb.cpp)
+add_library(RobotDriverTriOrb SHARED RobotDriverTriOrb.cpp)
+add_robot_driver(RobotDriverTriOrb)
 
 target_include_directories(
   RobotDriverTriOrb

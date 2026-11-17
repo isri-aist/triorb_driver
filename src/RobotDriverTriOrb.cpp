@@ -1,3 +1,4 @@
+#include <robot_interface/driver/GripperInfo.h>
 #include <triorb_driver/RobotDriverTriOrb.h>
 
 #include <fmt/core.h>
@@ -866,3 +867,29 @@ void RobotDriverTriOrb::tauJ(const std::vector<double> &)
 }
 
 } // namespace triorb_driver
+
+// Lets robot_interface refuse this plugin (instead of crashing) once the
+// RobotDriver interface changes and the plugin needs a rebuild.
+ROBOT_DRIVER_EXPORT_ABI_VERSION()
+
+extern "C"
+{
+  void ROBOT_DRIVER_PLUGIN(std::vector<std::string> & classes)
+  {
+    classes.push_back("RobotDriverTriOrb");
+  }
+
+  robot_interface::RobotDriver * create(const std::string & /*name*/,
+                                        const std::string & endpoint,
+                                        const uint16_t & port,
+                                        const std::string & /*config_path*/,
+                                        const std::vector<robot_interface::GripperInfo> & /*grippers*/)
+  {
+    return new triorb_driver::RobotDriverTriOrb(endpoint, port);
+  }
+
+  void destroy(robot_interface::RobotDriver * driver)
+  {
+    delete driver;
+  }
+}
