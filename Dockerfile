@@ -1,4 +1,4 @@
-# Runs `uri interface` with the RobotDriverTriOrb plugin (Universal Robots).
+# Runs `uri interface` with the RobotDriverTriOrb plugin (TriOrb mobile base).
 #
 # Built on the unified_robot_interface image (ROS Jazzy, mc_rtc, zenoh and
 # URI already installed in ${URI_PREFIX}=/opt/uri), so only this driver is

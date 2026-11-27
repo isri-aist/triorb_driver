@@ -53,7 +53,7 @@ Robots:
       autostart: true
 ```
 
-Another example can be found in [callm_controller](test_controller/callm_controller). This controller feature a UR5e robot, mounting on top of a TriOrb.
+Another example can be found in [callm_controller](test_controllers/callm_controller). This controller feature a UR5e robot, mounting on top of a TriOrb.
 
 ## Docker
 
@@ -70,3 +70,7 @@ Without the udev rule, copy `.env.example` to `.env` and set `TRIORB_DEVICE` to 
 ## Note
 
 The driver uses the TriOrb MOVING_SPEED_RELATIVE command. In velocity mode, [vx, vy, wz] is sent directly to the robot. In position mode, the requested [x, y, theta] target is compared with measured odometry. The driver converts the pose error into body-relative velocity commands and sends them through the same velocity interface. The driver does not use TriOrb native position commands.
+
+## License
+
+See the repository license for details.
