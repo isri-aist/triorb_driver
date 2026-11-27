@@ -1,6 +1,7 @@
 #pragma once
 
 #include <robot_interface/RobotDriverTemplate.h>
+#include <robot_interface/driver/GripperInfo.h>
 #include <triorb_driver/PlanarPositionControl.h>
 
 #include <chrono>
@@ -107,3 +108,19 @@ private:
 };
 
 } // namespace triorb_driver
+
+#include <robot_interface/driver/api.h>
+
+extern "C"
+{
+  ROBOT_DRIVER_DLLAPI void ROBOT_DRIVER_PLUGIN(std::vector<std::string> & classes);
+
+  // Using endpoint instead of ip for serial connection
+  ROBOT_DRIVER_DLLAPI robot_interface::RobotDriver * create(const std::string & name,
+                                                            const std::string & endpoint,
+                                                            const uint16_t & port,
+                                                            const std::string & config_path,
+                                                            const std::vector<robot_interface::GripperInfo> & grippers);
+
+  ROBOT_DRIVER_DLLAPI void destroy(robot_interface::RobotDriver * driver);
+}
