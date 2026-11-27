@@ -5,8 +5,7 @@ set(PROJECT_VERSION 1.0.0)
 project(
   ${PROJECT_NAME}
   LANGUAGES CXX
-  VERSION ${PROJECT_VERSION}
-)
+  VERSION ${PROJECT_VERSION})
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -21,13 +20,10 @@ option(BUILD_CONTROLLER "Build testing controller for TriOrb and Call-M" OFF)
 # Dependencies
 find_package(unified_robot_interface REQUIRED)
 find_package(fmt REQUIRED)
-find_package(Threads REQUIRED)
 
 add_subdirectory(src)
 
-# if(BUILD_TESTING)
-#   add_subdirectory(tests)
-# endif()
+# if(BUILD_TESTING) add_subdirectory(tests) endif()
 
 if(BUILD_CONTROLLER)
   message(STATUS "BUILD_CONTROLLER is enabled!")
