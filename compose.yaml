@@ -1,12 +1,11 @@
-# Runs `uri interface` with the RobotDriverTriob plugin (see Dockerfile).
+# Runs `uri interface` with the RobotDriverTriOrb plugin (see Dockerfile).
 #
 #   docker compose up            # pulls the image published by CI
 #   docker compose pull          # updates it to the latest main
 #   docker compose up --build    # builds it locally instead
 #
 # Configs are read from ./etc (mounted on /config). Override with
-# URI_CONFIG_DIR=/some/dir and URI_CONFIG_FILE=<file in it>, e.g.
-# URI_CONFIG_FILE=ursim_ur5e.yaml for the URSim simulator.
+# URI_CONFIG_DIR=/some/dir and URI_CONFIG_FILE=<file in it>.
 services:
   interface:
     build:
@@ -14,12 +13,17 @@ services:
       args:
         BASE_IMAGE: ${BASE_IMAGE:-ghcr.io/isri-aist/unified_robot_interface:latest}
     image: ${TRIORB_DRIVER_IMAGE:-ghcr.io/isri-aist/triorb_driver:latest}
-    # zenoh reaches the manager, and the driver reaches the UR controller (or
-    # URSim's docker network), over the host network. The UR controller also
-    # connects back to this host for the external-control script.
+    # zenoh reaches the manager over the host network.
     network_mode: host
     # Needed by the zenoh/shm protocol (shared memory with the manager).
     ipc: host
+    # TriOrb serial port, seen as /dev/triorb inside the container (the driver's
+    # `ip:`). Set TRIORB_DEVICE (here or in a .env file next to this one) when
+    # the host has no /dev/triorb udev rule (udev/99-triorb.rules), e.g.
+    # TRIORB_DEVICE=/dev/serial/by-id/usb-TriOrb_TriOrb_Device_<id>-if00
+    # Restart the container after replugging the TriOrb.
+    devices:
+      - ${TRIORB_DEVICE:-/dev/triorb}:/dev/triorb
     # `uri` has the cap_sys_nice file capability: exec fails without it.
     cap_add:
       - SYS_NICE

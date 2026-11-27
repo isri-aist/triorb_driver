@@ -6,7 +6,7 @@ It implements the `robot_interface::RobotDriver` interface so it can be loaded b
 
 ## Feature
 
-- Serial communication through `/dev/ttyACM0`
+- Serial communication through `/dev/triorb` (see [Docker](#docker) for the udev rule)
 - Planar pose feedback: `[x, y, theta]`
 - Planar velocity commands: `[vx, vy, wz]`
 - Position control implemented through velocity commands
@@ -54,6 +54,18 @@ Robots:
 ```
 
 Another example can be found in [callm_controller](test_controller/callm_controller). This controller feature a UR5e robot, mounting on top of a TriOrb.
+
+## Docker
+
+`compose.yaml` runs `uri interface` with this driver and the config in `etc/`:
+
+```sh
+sudo cp udev/99-triorb.rules /etc/udev/rules.d/
+sudo udevadm control --reload && sudo udevadm trigger   # creates /dev/triorb
+docker compose up
+```
+
+Without the udev rule, copy `.env.example` to `.env` and set `TRIORB_DEVICE` to the TriOrb's `/dev/serial/by-id/...` path. The device is bound when the container is created, so restart the container after replugging the TriOrb.
 
 ## Note
 

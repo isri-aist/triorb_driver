@@ -1,0 +1,3 @@
+# Creates /dev/triorb for the TriOrb base and lets dialout open it.
+# Install: sudo cp udev/99-triorb.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger
+SUBSYSTEM=="tty", ATTRS{idVendor}=="cafe", ATTRS{idProduct}=="4001", ATTRS{product}=="TriOrb Device", SYMLINK+="triorb", GROUP="dialout", MODE="0660"
