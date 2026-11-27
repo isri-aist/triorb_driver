@@ -14,7 +14,6 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 include(GNUInstallDirs)
 include(CTest)
 
-# enable_testing()
 option(BUILD_CONTROLLER "Build testing controller for TriOrb and Call-M" OFF)
 
 # Dependencies
@@ -23,7 +22,9 @@ find_package(fmt REQUIRED)
 
 add_subdirectory(src)
 
-# if(BUILD_TESTING) add_subdirectory(tests) endif()
+if(BUILD_TESTING)
+  add_subdirectory(tests)
+endif()
 
 if(BUILD_CONTROLLER)
   message(STATUS "BUILD_CONTROLLER is enabled!")

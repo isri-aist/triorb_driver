@@ -1,125 +1,107 @@
-#include <triorb_driver/RobotDriverTriOrb.h>
+// Loads the built plugin the way `uri interface` does (dlopen + dlsym) and
+// checks its loader contract. Needs no TriOrb hardware.
+#include <robot_interface/RobotDriverTemplate.h>
+#include <robot_interface/driver/GripperInfo.h>
 
 #include <gtest/gtest.h>
 
-#include <cmath>
-#include <limits>
-#include <memory>
+#include <algorithm>
+#include <cstdint>
+#include <stdexcept>
+#include <string>
 #include <vector>
+
+#include <dlfcn.h>
+
+#ifndef TRIORB_DRIVER_PLUGIN_PATH
+#  error "TRIORB_DRIVER_PLUGIN_PATH must be set to the built plugin (see tests/CMakeLists.txt)"
+#endif
 
 namespace
 {
 
-class FakeTriOrbClient final : public triorb_driver::ITriOrbClient
+using PluginFn = void (*)(std::vector<std::string> &);
+using CreateFn = robot_interface::RobotDriver * (*)(const std::string &,
+                                                    const std::string &,
+                                                    const uint16_t &,
+                                                    const std::string &,
+                                                    const std::vector<robot_interface::GripperInfo> &);
+using DestroyFn = void (*)(robot_interface::RobotDriver *);
+using AbiFn = unsigned int (*)();
+
+class RobotDriverTriOrbPlugin : public ::testing::Test
 {
-public:
-  void checkHealth() override
+protected:
+  void SetUp() override
   {
-    ++healthCalls;
+    handle_ = ::dlopen(TRIORB_DRIVER_PLUGIN_PATH, RTLD_NOW | RTLD_LOCAL);
+    ASSERT_NE(handle_, nullptr) << ::dlerror();
   }
 
-  void wakeup() override
+  void TearDown() override
   {
-    ++wakeupCalls;
+    if(handle_)
+    {
+      ::dlclose(handle_);
+    }
   }
 
-  void sleep() override
+  template<typename Fn>
+  Fn symbol(const char * name)
   {
-    ++sleepCalls;
+    return reinterpret_cast<Fn>(::dlsym(handle_, name));
   }
 
-  void stop() override
+  // Creates the driver and destroys it again if create() did not throw.
+  void createAndDestroy(const std::string & endpoint)
   {
-    ++stopCalls;
+    auto create = symbol<CreateFn>("create");
+    auto destroy = symbol<DestroyFn>("destroy");
+    ASSERT_NE(create, nullptr);
+    ASSERT_NE(destroy, nullptr);
+
+    const uint16_t port = 0;
+    destroy(create("triorb", endpoint, port, "", {}));
   }
 
-  void setBodyVelocity(double vx, double vy, double wz) override
-  {
-    ++velocityCalls;
-    lastVelocity = {vx, vy, wz};
-  }
-
-  triorb_driver::PlanarPose readPose() override
-  {
-    ++poseCalls;
-    return nextPose;
-  }
-
-  int healthCalls = 0;
-  int wakeupCalls = 0;
-  int sleepCalls = 0;
-  int stopCalls = 0;
-  int velocityCalls = 0;
-  int poseCalls = 0;
-
-  std::vector<double> lastVelocity{0.0, 0.0, 0.0};
-
-  triorb_driver::PlanarPose nextPose{1.0, 2.0, 0.5, true};
+  void * handle_ = nullptr;
 };
 
 } // namespace
 
-TEST(RobotDriverTriOrb, AcceptsThreeComponentVelocity)
+TEST_F(RobotDriverTriOrbPlugin, ExportsLoaderSymbols)
 {
-  auto client = std::make_unique<FakeTriOrbClient>();
-
-  triorb_driver::RobotDriverTriOrb driver(std::move(client), false, false);
-
-  EXPECT_NO_THROW(driver.speedJ({0.1, -0.2, 0.3}));
+  for(const char * name : {"ROBOT_DRIVER_PLUGIN", "create", "destroy", ROBOT_DRIVER_ABI_SYMBOL})
+  {
+    EXPECT_NE(::dlsym(handle_, name), nullptr) << name;
+  }
 }
 
-TEST(RobotDriverTriOrb, RejectsWrongVelocitySize)
+TEST_F(RobotDriverTriOrbPlugin, MatchesRobotInterfaceAbiVersion)
 {
-  auto client = std::make_unique<FakeTriOrbClient>();
+  auto abi = symbol<AbiFn>(ROBOT_DRIVER_ABI_SYMBOL);
+  ASSERT_NE(abi, nullptr);
 
-  triorb_driver::RobotDriverTriOrb driver(std::move(client), false, false);
-
-  EXPECT_THROW(driver.speedJ({0.1, 0.2}), std::invalid_argument);
+  EXPECT_EQ(abi(), static_cast<unsigned int>(ROBOT_DRIVER_ABI_VERSION));
 }
 
-TEST(RobotDriverTriOrb, RejectsNonFiniteVelocity)
+TEST_F(RobotDriverTriOrbPlugin, ListsRobotDriverTriOrb)
 {
-  auto client = std::make_unique<FakeTriOrbClient>();
+  auto plugin = symbol<PluginFn>("ROBOT_DRIVER_PLUGIN");
+  ASSERT_NE(plugin, nullptr);
 
-  triorb_driver::RobotDriverTriOrb driver(std::move(client), false, false);
+  std::vector<std::string> classes;
+  plugin(classes);
 
-  EXPECT_THROW(driver.speedJ({0.1, std::numeric_limits<double>::quiet_NaN(), 0.0}), std::invalid_argument);
+  EXPECT_NE(std::find(classes.begin(), classes.end(), "RobotDriverTriOrb"), classes.end());
 }
 
-TEST(RobotDriverTriOrb, SyncSendsCachedVelocityAndReadsPose)
+TEST_F(RobotDriverTriOrbPlugin, CreateRejectsEmptyEndpoint)
 {
-  auto client = std::make_unique<FakeTriOrbClient>();
-
-  auto * fake = client.get();
-
-  triorb_driver::RobotDriverTriOrb driver(std::move(client), false, false);
-
-  driver.speedJ({0.1, -0.2, 0.3});
-  driver.sync();
-
-  ASSERT_EQ(fake->velocityCalls, 1);
-
-  EXPECT_DOUBLE_EQ(fake->lastVelocity[0], 0.1);
-  EXPECT_DOUBLE_EQ(fake->lastVelocity[1], -0.2);
-  EXPECT_DOUBLE_EQ(fake->lastVelocity[2], 0.3);
-
-  EXPECT_EQ(driver.getActualQ(), (std::vector<double>{1.0, 2.0, 0.5}));
+  EXPECT_THROW(createAndDestroy(""), std::invalid_argument);
 }
 
-TEST(RobotDriverTriOrb, HasNoInventedVelocityFeedback)
+TEST_F(RobotDriverTriOrbPlugin, CreateFailsWhenDeviceIsMissing)
 {
-  auto client = std::make_unique<FakeTriOrbClient>();
-
-  triorb_driver::RobotDriverTriOrb driver(std::move(client), false, false);
-
-  EXPECT_TRUE(driver.getActualQd().empty());
-}
-
-TEST(RobotDriverTriOrb, HasNoTorqueFeedback)
-{
-  auto client = std::make_unique<FakeTriOrbClient>();
-
-  triorb_driver::RobotDriverTriOrb driver(std::move(client), false, false);
-
-  EXPECT_TRUE(driver.getJointTorques().empty());
+  EXPECT_THROW(createAndDestroy("/nonexistent/triorb"), std::runtime_error);
 }

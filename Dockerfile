@@ -15,6 +15,7 @@ RUN . /opt/ros/${ROS_DISTRO}/setup.sh \
         -DCMAKE_BUILD_TYPE=RelWithDebInfo \
         -DCMAKE_PREFIX_PATH="${URI_PREFIX};${EXTRA_DEPS_PREFIX};/opt/ros/${ROS_DISTRO}" \
         -DCMAKE_INSTALL_PREFIX=${URI_PREFIX} \
+        -DBUILD_TESTING=OFF \
     && cmake --build /tmp/triorb_driver/build --parallel $(nproc) \
     && cmake --install /tmp/triorb_driver/build \
     && mkdir -p /config ${URI_PREFIX}/share \
